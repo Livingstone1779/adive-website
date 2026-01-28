@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Heart_Morph_Protocol_V2</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <style>
+        body { margin: 0; background: #000; overflow: hidden; font-family: 'Courier New', Courier, monospace; }
+        canvas { display: block; }
+        
+        #love-text {
+            position: absolute;
+            bottom: 35px;
+            right: 45px;
+            color: #ff2d5f;
+            font-size: 26px;
+            opacity: 0;
+            letter-spacing: 3px;
+            text-shadow: 0 0 15px #ff2d5f;
+            pointer-events: none;
+        }
+
+        #final-message {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 85%;
+            max-width: 650px;
+            color: #ffffff;
+            text-align: left;
+            line-height: 1.8;
+            font-size: 19px;
+            pointer-events: none;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.4);
+            z-index: 5;
+        }
+
+        #button-container {
+            position: absolute;
+            top: 75%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            gap: 40px;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .response-btn {
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #00ff00;
+            color: #00ff00;
+            padding: 12px 40px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 22px;
+            cursor: pointer;
+            text-shadow: 0 0 5px #00ff00;
+            transition: all 0.3s ease;
+            pointer-events: auto;
+        }
+
+        .response-btn:hover {
+            background: #00ff00;
+            color: #000;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.6);
+            transform: scale(1.1);
+        }
+
+        #after-action-msg {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80%;
+            text-align: center;
+            color: white;
+            font-size: 24px;
+            opacity: 0;
+            pointer-events: none;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+            z-index: 20;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="love-text">I LOVE YOU</div>
+    <div id="final-message"><span id="typewriter"></span></div>
+    <div id="after-action-msg"></div>
+
+    <div id="button-container">
+        <button class="response-btn" onclick="handleResponse(true)">YES</button>
+        <button class="response-btn" onclick="handleResponse(false)">NO</button>
+    </div>
+
+    <script>
+        let scene, camera, renderer, points;
+        let isBeating = false;
+        const count = 18000; 
+        const hackerCoords = new Float32Array(count * 3);
+        const heartCoords = new Float32Array(count * 3);
+
+        const fullText = "I know I disappeared when I promised I’d call, and I hate that I made you feel upset because of it.\n\nI was stuck in a serious meeting about my financial situation at the academy, and I literally couldn’t touch my phone because I was screen-sharing the whole time.\n\nBut still… I should’ve found a way to tell you. I didn’t forget you for a second.\n\nI miss you, and I really want to hear your voice now. Can we talk?";
+
+        function init() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            document.body.appendChild(renderer.domElement);
+
+            for (let i = 0; i < count; i++) {
+                hackerCoords[i*3] = (Math.random() - 0.5) * 220;
+                hackerCoords[i*3+1] = (Math.random() - 0.5) * 220;
+                hackerCoords[i*3+2] = (Math.random() - 0.5) * 220;
+
+                const t = Math.random() * Math.PI * 2;
+                const r = Math.pow(Math.random(), 0.6); 
+                heartCoords[i*3] = (16 * Math.pow(Math.sin(t), 3)) * r;
+                heartCoords[i*3+1] = (13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t)) * r;
+                heartCoords[i*3+2] = (Math.random() - 0.5) * 8;
+            }
+
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(hackerCoords), 3));
+            
+            const mat = new THREE.PointsMaterial({ 
+                size: 0.12, color: 0x00ff00, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending 
+            });
+
+            points = new THREE.Points(geo, mat);
+            scene.add(points);
+            camera.position.z = 100;
+
+            function animate() {
+                requestAnimationFrame(animate);
+                if (isBeating) {
+                    const s = 1 + Math.sin(Date.now() * 0.006) * 0.1;
+                    points.scale.set(s, s, s);
+                }
+                points.rotation.y += 0.0008;
+                renderer.render(scene, camera);
+            }
+            animate();
+            setTimeout(startMorph, 1000);
+        }
+
+        function startMorph() {
+            gsap.to(points.geometry.attributes.position.array, {
+                duration: 4, endArray: heartCoords, ease: "power2.inOut",
+                onUpdate: () => points.geometry.attributes.position.needsUpdate = true
+            });
+            gsap.to(points.material.color, { r: 1, g: 0.1, b: 0.4, duration: 3 });
+            gsap.to(camera.position, { z: 50, duration: 5 });
+            gsap.to("#love-text", { opacity: 1, duration: 2, delay: 3 });
+            gsap.delayedCall(8, burstBack);
+        }
+
+        function burstBack() {
+            gsap.to(points.geometry.attributes.position.array, {
+                duration: 3, endArray: hackerCoords, ease: "expo.out",
+                onUpdate: () => points.geometry.attributes.position.needsUpdate = true
+            });
+            gsap.to(points.material.color, { r: 0.1, g: 1, b: 0.1, duration: 2 });
+            gsap.to(camera.position, { z: 140, duration: 4 });
+            gsap.to("#love-text", { opacity: 0, duration: 1 });
+            setTimeout(typeWriter, 1500);
+        }
+
+        function handleResponse(agreed) {
+            document.getElementById("button-container").style.display = "none";
+            document.getElementById("final-message").style.display = "none";
+            const msgEl = document.getElementById("after-action-msg");
+
+            if (agreed) {
+                msgEl.innerHTML = "I KNOW YOU WILL FORGIVE ME, CAN WE CALL THIS SATURDAY ?";
+                gsap.to(points.geometry.attributes.position.array, {
+                    duration: 3, endArray: heartCoords, ease: "back.out(1.2)",
+                    onUpdate: () => points.geometry.attributes.position.needsUpdate = true,
+                    onComplete: () => { isBeating = true; }
+                });
+                gsap.to(points.material.color, { r: 1, g: 0, b: 0.3, duration: 2 });
+                gsap.to(camera.position, { z: 60, duration: 3 });
+                gsap.to("#love-text", { opacity: 1, duration: 1 });
+                gsap.to(msgEl, { opacity: 1, duration: 2, delay: 1 });
+            } else {
+                msgEl.innerHTML = "I love you bebee, i will be waiting for you replayy again";
+                gsap.to(points.geometry.attributes.position.array, {
+                    duration: 2, endArray: heartCoords, ease: "power2.out",
+                    onUpdate: () => points.geometry.attributes.position.needsUpdate = true,
+                    onComplete: () => {
+                        const currentPos = points.geometry.attributes.position.array;
+                        const shatter = new Float32Array(count * 3);
+                        for(let i=0; i<count*3; i++) shatter[i] = currentPos[i] * 20; 
+                        gsap.to(points.geometry.attributes.position.array, {
+                            duration: 2, endArray: shatter, ease: "expo.in",
+                            onUpdate: () => points.geometry.attributes.position.needsUpdate = true
+                        });
+                        gsap.to(points.material, { opacity: 0, duration: 1.5 });
+                        gsap.to(msgEl, { opacity: 1, duration: 2 });
+                    }
+                });
+                gsap.to(points.material.color, { r: 0.4, g: 0.4, b: 0.4, duration: 1 });
+            }
+        }
+
+        let charIndex = 0;
+        function typeWriter() {
+            const container = document.getElementById("typewriter");
+            if (charIndex < fullText.length) {
+                container.innerHTML += fullText.charAt(charIndex) === "\n" ? "<br>" : fullText.charAt(charIndex);
+                charIndex++;
+                setTimeout(typeWriter, 35);
+            } else {
+                const btnBox = document.getElementById("button-container");
+                btnBox.style.opacity = "1";
+                btnBox.style.pointerEvents = "auto";
+            }
+        }
+
+        init();
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
